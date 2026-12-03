@@ -15,7 +15,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { useState, useEffect } from 'react'
 import { useWallet } from '@/lib/wallet-context'
-import { WalletConnectModal } from './wallet-connect-modal'
+import { WalletConnectModalLoader } from './wallet-connect-modal-loader'
 
 export function Header() {
   const router = useRouter()
@@ -111,12 +111,14 @@ export function Header() {
             </Link>
             <Link
               href="/my-page"
+              prefetch={false}
               className="text-sm font-medium transition-colors hover:text-primary"
             >
               마이페이지
             </Link>
             <Link
               href="/leaderboard"
+              prefetch={false}
               className="text-sm font-medium transition-colors hover:text-primary"
             >
               리더보드
@@ -126,7 +128,7 @@ export function Header() {
           {/* 액션 버튼들 */}
           <div className="flex items-center gap-2">
             <Button asChild size="sm" className="hidden sm:flex">
-              <Link href="/ask">
+              <Link href="/ask" prefetch={false}>
                 <Plus className="mr-2 h-4 w-4" />
                 질문하기
               </Link>
@@ -191,7 +193,7 @@ export function Header() {
                   <LogIn className="mr-2 h-4 w-4" />
                   <span className="hidden sm:inline-block">로그인</span>
                 </Button>
-                <WalletConnectModal />
+                <WalletConnectModalLoader />
               </>
             ) : (
               <DropdownMenu>

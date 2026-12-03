@@ -1,8 +1,5 @@
-'use client'
-
-import { useState } from 'react'
+import type { CSSProperties } from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
 import { Header } from '@/components/header'
 
 interface TeamMember {
@@ -52,48 +49,15 @@ const teamMembers: TeamMember[] = [
 ]
 
 function TeamCard({ member }: { member: TeamMember }) {
-  const [githubAvatar, setGithubAvatar] = useState<string | null>(null)
-  const [isHover, setIsHover] = useState(false)
-
-  const handleMouseEnter = () => {
-    setIsHover(true)
-
-    if (member.githubUsername && !githubAvatar) {
-      fetch(`https://api.github.com/users/${member.githubUsername}`)
-        .then((res) => res.json())
-        .then((data) => {
-          if (data && data.avatar_url) {
-            setGithubAvatar(data.avatar_url)
-          }
-        })
-        .catch((err) => {
-          console.error('GitHub 프로필 불러오기 실패:', err)
-        })
-    }
-  }
-
-  const handleMouseLeave = () => {
-    setIsHover(false)
-  }
-
-  const imageSrc = isHover ? githubAvatar : null
+  const avatarExtension = ['tjwls11', 'hamzgi'].includes(member.githubUsername || '') ? 'jpg' : 'png'
+  const avatarStyle = {
+    '--github-avatar': `url('/team/avatars/${member.githubUsername}.${avatarExtension}')`,
+  } as CSSProperties
 
   const card = (
       <div
         className={`relative w-full aspect-3/4 overflow-hidden rounded-2xl bg-[#fff7e8] shadow-md transition-transform duration-300 group-hover:-translate-y-2 ${member.github ? 'cursor-pointer' : ''}`}
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={handleMouseLeave}
       >
-        {imageSrc ? (
-          <Image
-            src={imageSrc}
-            alt={member.name}
-            fill
-            sizes="(max-width: 1024px) 200px, 20vw"
-            unoptimized={imageSrc.startsWith('https://')}
-            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-          />
-        ) : (
           <div className="absolute inset-x-0 top-0 bottom-20 p-5">
             {/* Official artwork: https://www.anime-chiikawa.jp/chara.html */}
             <svg
@@ -110,6 +74,12 @@ function TeamCard({ member }: { member: TeamMember }) {
               <image href="/team/chiikawa-characters.png" width="3766" height="463" clipPath={`url(#character-${member.githubUsername})`} />
             </svg>
           </div>
+        {member.githubUsername && (
+          <div
+            aria-hidden="true"
+            style={avatarStyle}
+            className="absolute inset-0 bg-cover bg-center opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-hover:[background-image:var(--github-avatar)]"
+          />
         )}
 
         <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/85 via-black/70 to-black/40 p-4">
@@ -117,7 +87,8 @@ function TeamCard({ member }: { member: TeamMember }) {
           <p className="text-sm text-gray-200">{member.role}</p>
           {member.github && (
             <p className="mt-1 text-xs text-gray-300 opacity-80">
-              {isHover ? 'GitHub 프로필 보기 →' : '카드를 클릭하면 GitHub로 이동'}
+              <span className="group-hover:hidden">카드를 클릭하면 GitHub로 이동</span>
+              <span className="hidden group-hover:inline">GitHub 프로필 보기 →</span>
             </p>
           )}
         </div>

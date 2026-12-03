@@ -22,10 +22,10 @@ import { NETWORK_CONFIG } from '@/lib/web3/config'
 
 type ModalView = 'auth' | 'wallet' | 'name'
 
-export function WalletConnectModal() {
+export function WalletConnectModal({ initiallyOpen = false }: { initiallyOpen?: boolean }) {
   const { signUp, signIn, connectWallet, registerUser } = useWallet()
 
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = useState(initiallyOpen)
   const [view, setView] = useState<ModalView>('auth')
   const [isSignUp, setIsSignUp] = useState(false)
   const [email, setEmail] = useState('')

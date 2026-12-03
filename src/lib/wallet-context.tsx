@@ -2,16 +2,6 @@
 
 import type React from 'react'
 import { createContext, useContext, useState, useEffect } from 'react'
-import {
-  getBrowserProvider,
-  checkNetwork,
-  switchNetwork,
-} from './web3/provider'
-import {
-  isUserRegistered,
-  registerUser as registerUserContract,
-  getTokenBalance,
-} from './web3/contract-functions'
 import * as storage from './storage'
 
 interface WalletContextType {
@@ -197,6 +187,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       const normalizedAddress = address.toLowerCase()
 
       // 사용자 등록 여부 확인
+      const { isUserRegistered } = await import('./web3/contract-functions')
       const registered = await isUserRegistered(normalizedAddress)
       setIsRegistered(registered)
 
@@ -254,6 +245,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         const normalizedAddress = address.toLowerCase()
 
         // 1) 온체인 잔고 조회
+        const { getTokenBalance } = await import('./web3/contract-functions')
         const onchainBalanceBigInt = await getTokenBalance(normalizedAddress)
         const onchainBalance = Number(onchainBalanceBigInt) / 1e18
 
@@ -307,15 +299,16 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       return
     }
 
-    const provider = getBrowserProvider()
-    if (!provider) {
-      alert('MetaMask가 설치되어 있지 않습니다. MetaMask를 설치해주세요.')
-      return
-    }
-
     isConnecting = true
 
     try {
+      const { getBrowserProvider, checkNetwork, switchNetwork } = await import('./web3/provider')
+      const provider = getBrowserProvider()
+      if (!provider) {
+        alert('MetaMask가 설치되어 있지 않습니다. MetaMask를 설치해주세요.')
+        return
+      }
+
       // 네트워크 확인 및 전환 (Sepolia 테스트넷)
       const isCorrectNetwork = await checkNetwork(provider)
       if (!isCorrectNetwork) {
@@ -657,6 +650,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       return
     }
 
+    const { getBrowserProvider } = await import('./web3/provider')
     const provider = getBrowserProvider()
     if (!provider) {
       alert('MetaMask가 설치되어 있지 않습니다.')
@@ -751,6 +745,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       const normalizedAddress = address.toLowerCase()
       console.log('[계정 등록] 시작:', { address: normalizedAddress, userName })
 
+      const { registerUser: registerUserContract } = await import('./web3/contract-functions')
       const success = await registerUserContract(userName, normalizedAddress)
 
       if (success) {
