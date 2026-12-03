@@ -9,7 +9,7 @@ interface TeamMember {
   name: string
   role: string
   github?: string
-  image?: string
+  character: { name: string; x: number; width: number; height: number }
   githubUsername?: string
 }
 
@@ -18,34 +18,36 @@ const teamMembers: TeamMember[] = [
     name: '백서진',
     role: '프로젝트 총괄',
     github: 'https://github.com/tjwls11',
-    image: '/team/seojin.jpg',
+    character: { name: '쿠리만쥬', x: 1457, width: 308, height: 365 },
     githubUsername: 'tjwls11',
   },
   {
     name: '최경규',
     role: '백엔드와 서비스 연동',
-    image: '/team/jihyun.jpg',
+    github: 'https://github.com/rudrb',
+    githubUsername: 'rudrb',
+    character: { name: '치이카와', x: 0, width: 335, height: 362 },
   },
   {
     name: '박형진',
     role: '토큰과 데이터 설계',
     github: 'https://github.com/hamzgi',
     githubUsername: 'hamzgi',
-    image: '/team/han.jpg',
+    character: { name: '하치와레', x: 343, width: 335, height: 374 },
   },
   {
     name: '이명주',
     role: '프론트엔드와 사용성',
     github: 'https://github.com/myoungjoo1',
     githubUsername: 'myoungjoo1',
-    image: '/team/seojin.jpg',
+    character: { name: '우사기', x: 690, width: 335, height: 463 },
   },
   {
     name: '조윤혜',
     role: '테스트와 활동 기록',
     github: 'https://github.com/cloud0135',
     githubUsername: 'cloud0135',
-    image: '/team/jihyun.jpg',
+    character: { name: '모몽가', x: 1035, width: 419, height: 391 },
   },
 ]
 
@@ -74,11 +76,11 @@ function TeamCard({ member }: { member: TeamMember }) {
     setIsHover(false)
   }
 
-  const imageSrc = isHover && githubAvatar ? githubAvatar : member.image
+  const imageSrc = isHover ? githubAvatar : null
 
   const card = (
       <div
-        className={`relative w-full aspect-3/4 overflow-hidden rounded-2xl shadow-md transition-transform duration-300 group-hover:-translate-y-2 ${member.github ? 'cursor-pointer' : ''}`}
+        className={`relative w-full aspect-3/4 overflow-hidden rounded-2xl bg-[#fff7e8] shadow-md transition-transform duration-300 group-hover:-translate-y-2 ${member.github ? 'cursor-pointer' : ''}`}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
       >
@@ -87,19 +89,30 @@ function TeamCard({ member }: { member: TeamMember }) {
             src={imageSrc}
             alt={member.name}
             fill
-            sizes="(max-width: 640px) 100vw, 320px"
+            sizes="(max-width: 1024px) 200px, 20vw"
             unoptimized={imageSrc.startsWith('https://')}
             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-linear-to-br from-slate-700 via-slate-800 to-slate-950" aria-hidden="true">
-            <span className="flex h-32 w-32 items-center justify-center rounded-full border border-white/15 bg-white/10 text-5xl font-semibold tracking-tight text-white">
-              {member.name.slice(-2)}
-            </span>
+          <div className="absolute inset-x-0 top-0 bottom-20 p-5">
+            {/* Official artwork: https://www.anime-chiikawa.jp/chara.html */}
+            <svg
+              viewBox={`${member.character.x} 0 ${member.character.width} ${member.character.height}`}
+              role="img"
+              aria-label={`${member.name} ${member.character.name}`}
+              className="h-full w-full overflow-hidden transition-transform duration-300 group-hover:scale-105"
+            >
+              <defs>
+                <clipPath id={`character-${member.githubUsername}`}>
+                  <rect x={member.character.x} y="0" width={member.character.width} height={member.character.height} />
+                </clipPath>
+              </defs>
+              <image href="/team/chiikawa-characters.png" width="3766" height="463" clipPath={`url(#character-${member.githubUsername})`} />
+            </svg>
           </div>
         )}
 
-        <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/70 via-black/40 to-transparent p-4">
+        <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/85 via-black/70 to-black/40 p-4">
           <h2 className="text-lg font-semibold text-white">{member.name}</h2>
           <p className="text-sm text-gray-200">{member.role}</p>
           {member.github && (
@@ -140,10 +153,12 @@ export default function TeamPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap justify-center gap-10 md:gap-12">
-            {teamMembers.map((member) => (
-              <TeamCard key={member.name} member={member} />
-            ))}
+          <div className="overflow-x-auto px-1 pt-3 pb-5" aria-label="팀원 카드">
+            <div className="grid min-w-[1040px] grid-cols-5 gap-5">
+              {teamMembers.map((member) => (
+                <TeamCard key={member.name} member={member} />
+              ))}
+            </div>
           </div>
           <br />
           <div className="mb-10 text-center mt-10 ">
