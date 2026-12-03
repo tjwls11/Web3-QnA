@@ -7,32 +7,34 @@ import { Header } from '@/components/header'
 interface TeamMember {
   name: string
   role: string
-  github: string
-  image: string
-  githubUsername: string
+  github?: string
+  image?: string
+  githubUsername?: string
 }
 
 const teamMembers: TeamMember[] = [
   {
     name: '백서진',
-    role: '팀장 · 스마트 컨트랙트/아키텍처',
+    role: '팀장 · 정보보호학전공',
     github: 'https://github.com/tjwls11',
     image: '/team/seojin.jpg',
     githubUsername: 'tjwls11',
   },
   {
-    name: '윤지현',
-    role: '프론트엔드 · UI/UX 및 인터랙션 담당',
-    github: 'https://github.com/hyejeong22',
-    image: '/team/jihyun.jpg',
-    githubUsername: 'hyyyeon',
+    name: '최경규',
+    role: '팀원 · 정보보호학전공',
   },
   {
-    name: '임한글',
-    role: '백엔드 · API·DB 및 서비스 운영 담당',
-    github: 'https://github.com/hangeul245',
-    image: '/team/han.jpg',
-    githubUsername: 'hangeul245',
+    name: '박형진',
+    role: '팀원 · 정보보호학전공',
+  },
+  {
+    name: '이명주',
+    role: '팀원 · 정보보호학전공',
+  },
+  {
+    name: '조윤혜',
+    role: '팀원 · 정보보호학전공',
   },
 ]
 
@@ -43,7 +45,7 @@ function TeamCard({ member }: { member: TeamMember }) {
   const handleMouseEnter = () => {
     setIsHover(true)
 
-    if (!githubAvatar) {
+    if (member.githubUsername && !githubAvatar) {
       fetch(`https://api.github.com/users/${member.githubUsername}`)
         .then((res) => res.json())
         .then((data) => {
@@ -63,34 +65,48 @@ function TeamCard({ member }: { member: TeamMember }) {
 
   const imageSrc = isHover && githubAvatar ? githubAvatar : member.image
 
-  return (
-    <Link
-      href={member.github}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="group block w-full max-w-xs"
-      aria-label={`${member.name} GitHub 프로필로 이동`}
-    >
+  const card = (
       <div
-        className="relative w-full aspect-3/4 overflow-hidden rounded-2xl shadow-md transition-transform duration-300 group-hover:-translate-y-2 cursor-pointer"
+        className={`relative w-full aspect-3/4 overflow-hidden rounded-2xl shadow-md transition-transform duration-300 group-hover:-translate-y-2 ${member.github ? 'cursor-pointer' : ''}`}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
       >
-        <img
-          src={imageSrc}
-          alt={member.name}
-          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-        />
+        {imageSrc ? (
+          <img
+            src={imageSrc}
+            alt={member.name}
+            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center bg-linear-to-br from-slate-700 via-slate-800 to-slate-950" aria-hidden="true">
+            <span className="flex h-32 w-32 items-center justify-center rounded-full border border-white/15 bg-white/10 text-5xl font-semibold tracking-tight text-white">
+              {member.name.slice(-2)}
+            </span>
+          </div>
+        )}
 
         <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/70 via-black/40 to-transparent p-4">
           <h2 className="text-lg font-semibold text-white">{member.name}</h2>
           <p className="text-sm text-gray-200">{member.role}</p>
-          <p className="mt-1 text-xs text-gray-300 opacity-80">
-            {isHover ? 'GitHub 프로필 보기 →' : '카드를 클릭하면 GitHub로 이동'}
-          </p>
+          {member.github && (
+            <p className="mt-1 text-xs text-gray-300 opacity-80">
+              {isHover ? 'GitHub 프로필 보기 →' : '카드를 클릭하면 GitHub로 이동'}
+            </p>
+          )}
         </div>
       </div>
+  )
+
+  return member.github ? (
+    <Link href={member.github} target="_blank" rel="noopener noreferrer"
+      className="group block w-full max-w-xs"
+      aria-label={`${member.name} GitHub 프로필로 이동`}>
+      {card}
     </Link>
+  ) : (
+    <article className="group block w-full max-w-xs" aria-label={`${member.name} ${member.role}`}>
+      {card}
+    </article>
   )
 }
 
@@ -105,11 +121,14 @@ export default function TeamPage() {
             <h1 className="text-2xl md:text-3xl font-semibold tracking-tight">
               팀 소개
             </h1>
+            <p className="mt-3 text-sm text-muted-foreground">
+              2026-2 비마학습동아리 WAK
+            </p>
           </div>
 
           <div className="flex flex-wrap justify-center gap-10 md:gap-12">
             {teamMembers.map((member) => (
-              <TeamCard key={member.githubUsername} member={member} />
+              <TeamCard key={member.name} member={member} />
             ))}
           </div>
           <br />

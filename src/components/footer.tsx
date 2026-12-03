@@ -23,7 +23,7 @@ export function Footer() {
           </Link>
         </div>
         <p className="text-sm text-gray-300">
-          © 2025 WAK QnA. All rights reserved.
+          © 2026 WAK QnA. All rights reserved.
         </p>
       </div>
     </footer>
