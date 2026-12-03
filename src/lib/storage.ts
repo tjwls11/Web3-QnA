@@ -1,4 +1,5 @@
 import type { Question, Answer } from './contracts/types'
+import type { QuestionAuthorProfile } from './question-list'
 
 const STORAGE_KEYS = {
   QUESTIONS: 'qna_questions',
@@ -46,7 +47,7 @@ export async function saveQuestion(
 
 // 질문 조회 (MongoDB) - 인증 불필요
 export async function getQuestions(): Promise<
-  Array<Question & { content: string }>
+  Array<Question & { content: string; authorProfile?: QuestionAuthorProfile }>
 > {
   try {
     const response = await fetch('/api/questions')

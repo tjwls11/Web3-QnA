@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import clientPromise from '@/lib/mongodb'
 import { Document, WithId } from 'mongodb'
 import { verifyToken } from '@/lib/jwt'
+import { loadQuestionList } from '@/lib/question-list'
 
 interface QuestionDocument extends Document {
   id: string
@@ -303,48 +304,8 @@ export async function GET(request: NextRequest) {
         })),
       })
     } else {
-      // 모든 질문 조회
-      const questions = (await questionsCollection
-        .find({})
-        .sort({ createdAt: -1 })
-        .toArray()) as WithId<QuestionDocument>[]
-
-      // 각 질문의 실제 답변 수 조회
-      const answersCollection = db.collection('answers')
-      const questionsWithAnswerCount = await Promise.all(
-        questions.map(async (q) => {
-          // DB에서 실제 답변 수 조회
-          const actualAnswerCount = await answersCollection.countDocuments({
-            questionId: q.id.toString(),
-          })
-          
-          // DB의 실제 답변 수와 질문의 answerCount가 다르면 업데이트
-          if (actualAnswerCount !== (q.answerCount || 0)) {
-            await questionsCollection.updateOne(
-              { id: q.id.toString() },
-              { $set: { answerCount: actualAnswerCount } }
-            )
-          }
-          
-          return {
-            id: q.id.toString(),
-            author: q.author,
-            title: q.title,
-            content: q.content,
-            contentHash: q.contentHash || '',
-            reward: (q.reward || 0).toString(),
-            tags: q.tags || [],
-            createdAt: q.createdAt.getTime().toString(),
-            status: q.status || 'open',
-            answerCount: actualAnswerCount.toString(), // 실제 답변 수 사용
-            githubUrl: q.githubUrl || '',
-            viewCount: (q.viewCount || 0).toString(),
-          }
-        })
-      )
-
       return NextResponse.json({
-        questions: questionsWithAnswerCount,
+        questions: await loadQuestionList(db),
       })
     }
   } catch (error: any) {

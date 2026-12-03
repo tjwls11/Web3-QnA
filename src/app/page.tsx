@@ -53,7 +53,7 @@ function getTimeAgo(timestamp: number): string {
 export default function HomePage() {
   const router = useRouter()
   const { isConnected, address } = useWallet()
-  const { addBookmark, removeBookmark, isBookmarked } = useContract()
+  const { addBookmark, removeBookmark } = useContract()
 
   const [bookmarkedQuestions, setBookmarkedQuestions] = useState<Set<string>>(
     new Set()
@@ -78,8 +78,9 @@ export default function HomePage() {
   const [currentPage, setCurrentPage] = useState(1)
   const PAGE_SIZE = 5
 
-  // 질문 목록 + 작성자 정보 + 북마크 상태 로드
+  // 작성자 정보도 같은 응답으로 받아 목록을 바로 표시한다.
   useEffect(() => {
+    let cancelled = false
     const loadQuestions = async () => {
       setIsLoadingQuestions(true)
       try {
@@ -90,87 +91,18 @@ export default function HomePage() {
           (a: any, b: any) => Number(b.createdAt) - Number(a.createdAt)
         )
 
-        // 작성자 주소 dedup 후 프로필 조회
         const authorsInfo: Record<
           string,
           { userName: string; avatarUrl: string | null }
         > = {}
 
-        const uniqueAuthors = Array.from(
-          new Set(
-            sortedQuestions
-              .map((q: any) => q.author)
-              .filter(Boolean)
-              .map((addr: string) => addr.toLowerCase())
-          )
-        )
-
-        await Promise.all(
-          uniqueAuthors.map(async (authorLower) => {
-            try {
-              const res = await fetch(
-                `/api/users/by-wallet?walletAddress=${encodeURIComponent(
-                  authorLower
-                )}`
-              )
-
-              if (!res.ok) {
-                authorsInfo[authorLower] = {
-                  userName:
-                    authorLower.slice(0, 6) + '...' + authorLower.slice(-4),
-                  avatarUrl: null,
-                }
-                return
-              }
-
-              const data = await res.json()
-              const user = data.user
-
-              authorsInfo[authorLower] = {
-                userName:
-                  user?.userName ??
-                  authorLower.slice(0, 6) + '...' + authorLower.slice(-4),
-                avatarUrl: user?.avatarUrl ?? null,
-              }
-            } catch (error) {
-              console.error('작성자 정보 로드 실패:', authorLower, error)
-              authorsInfo[authorLower] = {
-                userName:
-                  authorLower.slice(0, 6) + '...' + authorLower.slice(-4),
-                avatarUrl: null,
-              }
-            }
-          })
-        )
-
-        setQuestionAuthors(authorsInfo)
-        setQuestions(sortedQuestions)
-
-        // 북마크 상태 병렬 조회
-        if (address) {
-          try {
-            const results = await Promise.all(
-              sortedQuestions.map((q: any) =>
-                isBookmarked(q.id, address).catch((err: any) => {
-                  console.error('isBookmarked 에러:', q.id, err)
-                  return false
-                })
-              )
-            )
-
-            const bookmarked = new Set<string>()
-            results.forEach((isBooked, idx) => {
-              if (isBooked) {
-                bookmarked.add(sortedQuestions[idx].id.toString())
-              }
-            })
-
-            setBookmarkedQuestions(bookmarked)
-          } catch (err) {
-            console.error('북마크 상태 조회 실패:', err)
+        for (const question of sortedQuestions) {
+          if (!question.author) continue
+          const author = question.author.toLowerCase()
+          authorsInfo[author] = question.authorProfile || {
+            userName: author.slice(0, 6) + '...' + author.slice(-4),
+            avatarUrl: null,
           }
-        } else {
-          setBookmarkedQuestions(new Set())
         }
 
         // 인기 태그 계산
@@ -189,20 +121,34 @@ export default function HomePage() {
           .slice(0, 20)
           .map(([tag]) => tag)
 
+        if (cancelled) return
+        setQuestionAuthors(authorsInfo)
+        setQuestions(sortedQuestions)
         setPopularTags(sortedTags)
       } catch (error) {
+        if (cancelled) return
         console.error('질문 목록 로드 실패:', error)
         setQuestions([])
         setQuestionAuthors({})
         setPopularTags([])
         setBookmarkedQuestions(new Set())
       } finally {
-        setIsLoadingQuestions(false)
+        if (!cancelled) setIsLoadingQuestions(false)
       }
     }
 
     loadQuestions()
-  }, [address, isBookmarked])
+    return () => { cancelled = true }
+  }, [])
+
+  // 지갑 상태 변경은 로컬 북마크만 갱신하고 질문 목록은 다시 요청하지 않는다.
+  useEffect(() => {
+    try {
+      setBookmarkedQuestions(new Set(address ? storage.getUserBookmarks(address) : []))
+    } catch {
+      setBookmarkedQuestions(new Set())
+    }
+  }, [address, questions])
 
   // 이번 주 랭킹 로드
   useEffect(() => {
